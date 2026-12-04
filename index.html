@@ -52,6 +52,9 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 .mb{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:26px;max-width:380px;text-align:center}
 .mb h3{color:var(--gold2);margin-bottom:8px}
 .mb p{margin-bottom:16px;color:#d8cfb8}
+.status{text-align:center;color:#a9a08a;font-size:13px;margin:0 auto 18px;max-width:640px;line-height:1.6}
+.status b{color:var(--gold2);font-weight:600}
+.empty{grid-column:1/-1;text-align:center;color:#a9a08a;padding:34px 10px}
 @media(max-width:600px){nav{display:none}}
 </style>
 </head>
@@ -73,6 +76,7 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 <h2>منتجاتنا</h2>
 <p class="sub">اختار نوع القطعة وابعت طلبك على واتساب. السعر مكتوب على كل قطعة</p>
 <div class="filters" id="filters"></div>
+<div class="status" id="status"></div>
 <div class="grid" id="grid"></div>
 <p class="note">المنتجات والأسعار والصور مبدئية وهتتحدث قريب.</p>
 </section>
@@ -97,78 +101,126 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 
 <script>
 var API = "https://abou-shanab-api.onrender.com";
-var cats = ["الكل","سلاسل","غوايش","عقود","خواتم","حلقان","دبل","أطقم","دلايات","استانلس"];
-// نسخة احتياطية لو الاتصال بالسيرفر اتأخر أو قطع
-var fallback = [
-["سلسلة إيطالي","سلاسل","دهب صيني","9634289","120"],
-["سلسلة فرنسي رفيعة","سلاسل","دهب صيني","9482097","90"],
-["سلسلة بدلاية اسم","سلاسل","دهب صيني","12194263","150"],
-["غويشة مبرومة","غوايش","دهب صيني","4155249","110"],
-["غويشة مجوفة","غوايش","دهب صيني","32989026","100"],
-["إسورة عريضة","غوايش","دهب صيني","12579906","140"],
-["عقد لازم","عقود","دهب صيني","7959813","180"],
-["عقد قلب","عقود","دهب صيني","8003839","130"],
-["خاتم سوليتير","خواتم","دهب صيني","12194374","70"],
-["خاتم سادة","خواتم","دهب صيني","15727970","80"],
-["خاتم فص","خواتم","دهب صيني","18362753","95"],
-["حلق حلقة","حلقان","دهب صيني","12144990","60"],
-["حلق فص","حلقان","دهب صيني","20074769","65"],
-["حلق طويل","حلقان","دهب صيني","12194360","85"],
-["دبلة سادة","دبل","دهب صيني","6522302","75"],
-["دبلة منقوشة","دبل","دهب صيني","2219195","90"],
-["طقم عروسة","أطقم","دهب صيني","28347078","350"],
-["طقم شبكة","أطقم","دهب صيني","29502924","420"],
-["دلاية حرف","دلايات","دهب صيني","10217938","70"],
-["دلاية عين / كف","دلايات","دهب صيني","4595723","85"],
-["سلسلة استانلس","استانلس","استانلس ستيل","16124724","110"],
-["إسورة رجالي","استانلس","استانلس ستيل","190819","130"],
-["خاتم استانلس","استانلس","استانلس ستيل","5370646","60"],
-["دبلة استانلس","استانلس","استانلس ستيل","15770850","55"],
-["حلق استانلس","استانلس","استانلس ستيل","7451619","50"],
-["محبس بحروف","استانلس","استانلس ستيل","15691536","90"]
-];
-var data = fallback.map(function(d){
-  return {name:d[0], cat:d[1], desc:d[2], price:d[4],
-    img:"https://images.pexels.com/photos/"+d[3]+"/pexels-photo-"+d[3]+".jpeg?auto=compress&cs=tinysrgb&w=500&h=400&fit=crop"};
-});
-var cur = "الكل";
+var CACHE_KEY = "abouShanab.store.v1";
+var ALL = "الكل";
+var cur = ALL;
+var state = { categories: [], products: [], fetchedAt: 0, live: false };
 
-function draw(){
- var f=document.getElementById("filters");f.innerHTML="";
- cats.forEach(function(c){var b=document.createElement("button");b.textContent=c;if(c===cur)b.className="on";b.onclick=function(){cur=c;draw()};f.appendChild(b)});
- var g=document.getElementById("grid");g.innerHTML="";
- var shown=data.filter(function(d){return cur==="الكل"||d.cat===cur});
- if(!shown.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#a9a08a;padding:30px">مفيش منتجات في القسم ده دلوقتي</div>';return}
- shown.forEach(function(d){
-  var e=document.createElement("div");e.className="item";
-  var img = d.img ? '<img loading="lazy" alt="'+d.name+'" src="'+d.img+'" onerror="this.remove()">' : '';
-  e.innerHTML='<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+d.price+' جنيه</div><button class="btn">اطلب على واتساب</button></div>';
-  e.querySelector("button").onclick=function(){window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+d.price+" جنيه)"),"_blank")};
-  g.appendChild(e)});
+function fmtTime(ts){
+  try{
+    return new Intl.DateTimeFormat("ar-EG", {day:"numeric", month:"long", year:"numeric", hour:"numeric", minute:"2-digit"}).format(new Date(ts));
+  }catch(e){
+    var d = new Date(ts);
+    return d.getDate() + "/" + (d.getMonth()+1) + "/" + d.getFullYear() + " " + d.getHours() + ":" + ("0"+d.getMinutes()).slice(-2);
+  }
 }
 
-draw();
+function toItem(p, cats){
+  var src = p.image || "";
+  if(src && src.charAt(0) === "/") src = API + src;
+  return { name: p.name || "", cat: cats[(p.categoryId || 0) - 1] || "", desc: p.description || "", price: p.price, img: src };
+}
 
-// المنتجات بتيجي من لوحة التحكم (داتابيز) - لو مش متاحة بنعرض النسخة الاحتياطية
-(function(){
-  if(!window.fetch) return;
+// آخر نسخة ناجحة من السيرفر بس. مفيش أي منتجات مكتوبة جوه الصفحة.
+function loadCache(){
+  try{
+    var raw = localStorage.getItem(CACHE_KEY);
+    if(!raw) return false;
+    var c = JSON.parse(raw);
+    if(!c || !Array.isArray(c.products) || !c.fetchedAt) return false;
+    state.categories = Array.isArray(c.categories) ? c.categories : [];
+    state.products = c.products;
+    state.fetchedAt = c.fetchedAt;
+    return true;
+  }catch(e){ return false; }
+}
+
+function saveCache(){
+  try{
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ categories: state.categories, products: state.products, fetchedAt: state.fetchedAt }));
+  }catch(e){}
+}
+
+function drawStatus(){
+  var el = document.getElementById("status");
+  if(!el) return;
+  if(!state.fetchedAt){ el.innerHTML = "بنحمل المنتجات من السيرفر..."; return; }
+  var t = "آخر تحديث: <b>" + fmtTime(state.fetchedAt) + "</b>";
+  el.innerHTML = state.live ? t : t + " · السيرفر مش متاح دلوقتي، بنعرض آخر نسخة محفوظة وبنحاول نحدّث";
+}
+
+function draw(){
+  var f = document.getElementById("filters"); f.innerHTML = "";
+  var cats = [ALL].concat(state.categories);
+  if(cats.indexOf(cur) === -1) cur = ALL;
+  cats.forEach(function(c){
+    var b = document.createElement("button");
+    b.textContent = c;
+    if(c === cur) b.className = "on";
+    b.onclick = function(){ cur = c; draw(); };
+    f.appendChild(b);
+  });
+  var g = document.getElementById("grid"); g.innerHTML = "";
+  if(!state.fetchedAt){
+    g.innerHTML = '<div class="empty">جاري تحميل المنتجات...</div>';
+    drawStatus();
+    return;
+  }
+  var shown = state.products.filter(function(d){ return cur === ALL || d.cat === cur; });
+  if(!shown.length){
+    g.innerHTML = '<div class="empty">' + (state.products.length ? "مفيش منتجات في القسم ده دلوقتي" : "مفيش منتجات متاحة دلوقتي") + '</div>';
+    drawStatus();
+    return;
+  }
+  shown.forEach(function(d){
+    var e = document.createElement("div"); e.className = "item";
+    var img = d.img ? '<img loading="lazy" alt="'+d.name+'" src="'+d.img+'" onerror="this.remove()">' : '';
+    e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+d.price+' جنيه</div><button class="btn">اطلب على واتساب</button></div>';
+    e.querySelector("button").onclick = function(){ window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+d.price+" جنيه)"),"_blank") };
+    g.appendChild(e);
+  });
+  drawStatus();
+}
+
+function applyStore(b){
+  var cats = Array.isArray(b.categories) ? b.categories.slice() : [];
+  state.categories = cats;
+  state.products = b.products.map(function(p){ return toItem(p, cats); });
+  state.fetchedAt = Date.now();
+  state.live = true;
+  saveCache();
+  draw();
+}
+
+var attempt = 0;
+function scheduleRetry(){
+  attempt++;
+  var delay = Math.min(30000, Math.round(4000 * Math.pow(1.7, attempt)));
+  setTimeout(fetchStore, delay);
+}
+
+function fetchStore(){
   var ctrl = window.AbortController ? new AbortController() : null;
-  var t = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
+  var to = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 15000);
   fetch(API + "/api/store", ctrl ? {signal: ctrl.signal, cache:"no-store"} : {cache:"no-store"})
-    .then(function(r){ return r.json(); })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function(b){
-      clearTimeout(t);
-      if(!b || !b.products || !b.products.length) return;
-      var names = b.categories || [];
-      data = b.products.map(function(p){
-        var src = p.image || "";
-        if(src.indexOf("/") === 0) src = API + src;
-        return {name:p.name, cat:names[p.categoryId-1]||"", desc:p.description||"", price:p.price, img:src};
-      });
-      draw();
+      clearTimeout(to);
+      if(!b || !Array.isArray(b.products)) throw new Error("bad payload");
+      attempt = 0;
+      applyStore(b);
     })
-    .catch(function(){ clearTimeout(t); });
-})();
+    .catch(function(){
+      clearTimeout(to);
+      state.live = false;
+      draw();
+      scheduleRetry();
+    });
+}
+
+loadCache();
+draw();
+fetchStore();
 </script>
 </body>
 </html>
