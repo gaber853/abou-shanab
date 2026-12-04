@@ -115,10 +115,13 @@ function fmtTime(ts){
   }
 }
 
+function hasPrice(v){ return v !== null && v !== undefined && v !== "" && Number(v) > 0; }
+
 function toItem(p, cats){
   var src = p.image || "";
   if(src && src.charAt(0) === "/") src = API + src;
-  return { name: p.name || "", cat: cats[(p.categoryId || 0) - 1] || "", desc: p.description || "", price: p.price, img: src };
+  var price = (p.price === null || p.price === undefined || p.price === "") ? null : p.price;
+  return { name: p.name || "", cat: cats[(p.categoryId || 0) - 1] || "", desc: p.description || "", price: price, img: src };
 }
 
 // آخر نسخة ناجحة من السيرفر بس. مفيش أي منتجات مكتوبة جوه الصفحة.
@@ -175,8 +178,9 @@ function draw(){
   shown.forEach(function(d){
     var e = document.createElement("div"); e.className = "item";
     var img = d.img ? '<img loading="lazy" alt="'+d.name+'" src="'+d.img+'" onerror="this.remove()">' : '';
-    e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+d.price+' جنيه</div><button class="btn">اطلب على واتساب</button></div>';
-    e.querySelector("button").onclick = function(){ window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+d.price+" جنيه)"),"_blank") };
+    var priceTxt = hasPrice(d.price) ? d.price + " جنيه" : "اسأل عن السعر";
+    e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+priceTxt+'</div><button class="btn">اطلب على واتساب</button></div>';
+    e.querySelector("button").onclick = function(){ window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+priceTxt+")"),"_blank") };
     g.appendChild(e);
   });
   drawStatus();
