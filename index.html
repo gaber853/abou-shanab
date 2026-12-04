@@ -96,8 +96,10 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 <footer>© أبو شنب - هشام جمال أبو شنب. المنتجات والأسعار مبدئية.</footer>
 
 <script>
-var cats=["الكل","سلاسل","غوايش","عقود","خواتم","حلقان","دبل","أطقم","دلايات","استانلس"];
-var data=[
+var API = "https://abou-shanab-api.onrender.com";
+var cats = ["الكل","سلاسل","غوايش","عقود","خواتم","حلقان","دبل","أطقم","دلايات","استانلس"];
+// نسخة احتياطية لو الاتصال بالسيرفر اتأخر أو قطع
+var fallback = [
 ["سلسلة إيطالي","سلاسل","دهب صيني","9634289","120"],
 ["سلسلة فرنسي رفيعة","سلاسل","دهب صيني","9482097","90"],
 ["سلسلة بدلاية اسم","سلاسل","دهب صيني","12194263","150"],
@@ -125,19 +127,48 @@ var data=[
 ["حلق استانلس","استانلس","استانلس ستيل","7451619","50"],
 ["محبس بحروف","استانلس","استانلس ستيل","15691536","90"]
 ];
-var cur="الكل";
+var data = fallback.map(function(d){
+  return {name:d[0], cat:d[1], desc:d[2], price:d[4],
+    img:"https://images.pexels.com/photos/"+d[3]+"/pexels-photo-"+d[3]+".jpeg?auto=compress&cs=tinysrgb&w=500&h=400&fit=crop"};
+});
+var cur = "الكل";
+
 function draw(){
  var f=document.getElementById("filters");f.innerHTML="";
  cats.forEach(function(c){var b=document.createElement("button");b.textContent=c;if(c===cur)b.className="on";b.onclick=function(){cur=c;draw()};f.appendChild(b)});
  var g=document.getElementById("grid");g.innerHTML="";
- data.filter(function(d){return cur==="الكل"||d[1]===cur}).forEach(function(d){
+ var shown=data.filter(function(d){return cur==="الكل"||d.cat===cur});
+ if(!shown.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#a9a08a;padding:30px">مفيش منتجات في القسم ده دلوقتي</div>';return}
+ shown.forEach(function(d){
   var e=document.createElement("div");e.className="item";
-  e.innerHTML='<div class="pic"><img loading="lazy" alt="'+d[0]+'" src="https://images.pexels.com/photos/'+d[3]+'/pexels-photo-'+d[3]+'.jpeg?auto=compress&cs=tinysrgb&w=500&h=400&fit=crop" onerror="this.remove()"></div><div class="info"><span class="tag">'+d[1]+'</span><h3>'+d[0]+'</h3><div>'+d[2]+'</div><div class="pr">'+d[4]+' جنيه</div><button class="btn">اطلب على واتساب</button></div>';
-  e.querySelector("button").onclick=function(){window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d[0]+" ("+d[4]+" جنيه)"),"_blank")};
+  var img = d.img ? '<img loading="lazy" alt="'+d.name+'" src="'+d.img+'" onerror="this.remove()">' : '';
+  e.innerHTML='<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+d.price+' جنيه</div><button class="btn">اطلب على واتساب</button></div>';
+  e.querySelector("button").onclick=function(){window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+d.price+" جنيه)"),"_blank")};
   g.appendChild(e)});
 }
 
 draw();
+
+// المنتجات بتيجي من لوحة التحكم (داتابيز) - لو مش متاحة بنعرض النسخة الاحتياطية
+(function(){
+  if(!window.fetch) return;
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var t = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
+  fetch(API + "/api/store", ctrl ? {signal: ctrl.signal, cache:"no-store"} : {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(b){
+      clearTimeout(t);
+      if(!b || !b.products || !b.products.length) return;
+      var names = b.categories || [];
+      data = b.products.map(function(p){
+        var src = p.image || "";
+        if(src.indexOf("/") === 0) src = API + src;
+        return {name:p.name, cat:names[p.categoryId-1]||"", desc:p.description||"", price:p.price, img:src};
+      });
+      draw();
+    })
+    .catch(function(){ clearTimeout(t); });
+})();
 </script>
 </body>
 </html>
