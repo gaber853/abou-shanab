@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>أبو شنب | دهب صيني واستانلس</title>
+<title>أبو شنب | ستانلس ستيل</title>
 <style>
 :root{--gold:#c9a24b;--gold2:#e8cf8a;--dark:#17140f;--card:#211d15;--steel:#aab4bf;--txt:#f4eee0}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -25,9 +25,6 @@ h2{text-align:center;font-size:28px;color:var(--gold2);margin-bottom:6px}
 .pbox{background:var(--card);border:1px solid #3a3222;border-radius:14px;padding:16px 26px;text-align:center;min-width:150px}
 .pbox b{display:block;font-size:24px;color:var(--gold2)}
 .note{text-align:center;color:#8f8672;font-size:13px;margin-top:10px}
-.filters{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
-.filters button{background:var(--card);color:var(--txt);border:1px solid #3a3222;padding:8px 20px;border-radius:24px;cursor:pointer;font-family:inherit;font-size:15px}
-.filters button.on{background:var(--gold);color:#17140f;border-color:var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
 .item{background:var(--card);border:1px solid #3a3222;border-radius:16px;overflow:hidden;transition:.2s}
 .item:hover{transform:translateY(-4px);border-color:var(--gold)}
@@ -36,7 +33,6 @@ h2{text-align:center;font-size:28px;color:var(--gold2);margin-bottom:6px}
 .pic.s{background:linear-gradient(135deg,#59626c,#e3e8ed 50%,#7d8791)}
 .info{padding:14px}
 .info h3{font-size:17px;margin-bottom:2px}
-.tag{font-size:12px;color:var(--gold);}
 .pr{margin:8px 0;font-weight:700;color:var(--gold2)}
 .info .btn{width:100%;text-align:center;padding:9px;font-size:14px}
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
@@ -65,8 +61,8 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 <nav><a href="#items">المنتجات</a><a href="#why">ليه إحنا</a><a href="#contact">تواصل</a></nav>
 </header>
 <div class="hero">
-<h1>أبو شنب للدهب الصيني والاستانلس</h1>
-<p>سلاسل وغوايش وعقود وخواتم وحلقان ودبل وأطقم، تصميمات شيك للاستخدام كل يوم وللهدايا. سعر ثابت مكتوب على كل قطعة. شوف واطلب من الموبايل.</p>
+<h1>أبو شنب للستانلس ستيل</h1>
+<p>تشكيلات ستانلس ستيل بتصميمات شيك للاستخدام كل يوم وللهدايا. شوف واطلب من الموبايل.</p>
 <a class="btn" href="#items">شوف المنتجات</a><a class="btn o" href="#contact">تواصل معانا</a>
 </div>
 
@@ -74,8 +70,7 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 
 <section id="items">
 <h2>منتجاتنا</h2>
-<p class="sub">اختار نوع القطعة وابعت طلبك على واتساب. السعر مكتوب على كل قطعة</p>
-<div class="filters" id="filters"></div>
+<p class="sub">كل المنتجات في قايمة واحدة. ابعت طلبك على واتساب واسأل عن السعر</p>
 <div class="status" id="status"></div>
 <div class="grid" id="grid"></div>
 <p class="note">المنتجات والأسعار والصور مبدئية وهتتحدث قريب.</p>
@@ -84,7 +79,7 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 <section id="why">
 <h2>ليه تشتري من عندنا</h2>
 <div class="feat">
-<div class="f"><h3>سعر ثابت</h3><p>السعر مكتوب على كل قطعة من غير مفاجآت</p></div>
+<div class="f"><h3>اسأل عن السعر</h3><p>كلمنا على واتساب ونقولك سعر القطعة</p></div>
 <div class="f"><h3>موديلات جديدة</h3><p>بنضيف تشكيلة جديدة باستمرار</p></div>
 <div class="f"><h3>توصيل</h3><p>اسأل على التوصيل على واتساب</p></div>
 <div class="f"><h3>تغليف هدايا</h3><p>علبة شيك للمناسبات والهدايا</p></div>
@@ -102,9 +97,7 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 <script>
 var API = "https://abou-shanab-api.onrender.com";
 var CACHE_KEY = "abouShanab.store.v1";
-var ALL = "الكل";
-var cur = ALL;
-var state = { categories: [], products: [], fetchedAt: 0, live: false };
+var state = { products: [], fetchedAt: 0, live: false };
 
 function fmtTime(ts){
   try{
@@ -117,11 +110,11 @@ function fmtTime(ts){
 
 function hasPrice(v){ return v !== null && v !== undefined && v !== "" && Number(v) > 0; }
 
-function toItem(p, cats){
+function toItem(p){
   var src = p.image || "";
   if(src && src.charAt(0) === "/") src = API + src;
   var price = (p.price === null || p.price === undefined || p.price === "") ? null : p.price;
-  return { name: p.name || "", cat: cats[(p.categoryId || 0) - 1] || "", desc: p.description || "", price: price, img: src };
+  return { name: p.name || "", desc: p.description || "", price: price, img: src };
 }
 
 // آخر نسخة ناجحة من السيرفر بس. مفيش أي منتجات مكتوبة جوه الصفحة.
@@ -131,7 +124,6 @@ function loadCache(){
     if(!raw) return false;
     var c = JSON.parse(raw);
     if(!c || !Array.isArray(c.products) || !c.fetchedAt) return false;
-    state.categories = Array.isArray(c.categories) ? c.categories : [];
     state.products = c.products;
     state.fetchedAt = c.fetchedAt;
     return true;
@@ -140,7 +132,7 @@ function loadCache(){
 
 function saveCache(){
   try{
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ categories: state.categories, products: state.products, fetchedAt: state.fetchedAt }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ products: state.products, fetchedAt: state.fetchedAt }));
   }catch(e){}
 }
 
@@ -153,25 +145,15 @@ function drawStatus(){
 }
 
 function draw(){
-  var f = document.getElementById("filters"); f.innerHTML = "";
-  var cats = [ALL].concat(state.categories);
-  if(cats.indexOf(cur) === -1) cur = ALL;
-  cats.forEach(function(c){
-    var b = document.createElement("button");
-    b.textContent = c;
-    if(c === cur) b.className = "on";
-    b.onclick = function(){ cur = c; draw(); };
-    f.appendChild(b);
-  });
   var g = document.getElementById("grid"); g.innerHTML = "";
   if(!state.fetchedAt){
     g.innerHTML = '<div class="empty">جاري تحميل المنتجات...</div>';
     drawStatus();
     return;
   }
-  var shown = state.products.filter(function(d){ return cur === ALL || d.cat === cur; });
+  var shown = state.products;
   if(!shown.length){
-    g.innerHTML = '<div class="empty">' + (state.products.length ? "مفيش منتجات في القسم ده دلوقتي" : "مفيش منتجات متاحة دلوقتي") + '</div>';
+    g.innerHTML = '<div class="empty">مفيش منتجات متاحة دلوقتي</div>';
     drawStatus();
     return;
   }
@@ -179,7 +161,7 @@ function draw(){
     var e = document.createElement("div"); e.className = "item";
     var img = d.img ? '<img loading="lazy" alt="'+d.name+'" src="'+d.img+'" onerror="this.remove()">' : '';
     var priceTxt = hasPrice(d.price) ? d.price + " جنيه" : "اسأل عن السعر";
-    e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><span class="tag">'+d.cat+'</span><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+priceTxt+'</div><button class="btn">اطلب على واتساب</button></div>';
+    e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+priceTxt+'</div><button class="btn">اطلب على واتساب</button></div>';
     e.querySelector("button").onclick = function(){ window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+priceTxt+")"),"_blank") };
     g.appendChild(e);
   });
@@ -187,9 +169,7 @@ function draw(){
 }
 
 function applyStore(b){
-  var cats = Array.isArray(b.categories) ? b.categories.slice() : [];
-  state.categories = cats;
-  state.products = b.products.map(function(p){ return toItem(p, cats); });
+  state.products = b.products.map(toItem);
   state.fetchedAt = Date.now();
   state.live = true;
   saveCache();
