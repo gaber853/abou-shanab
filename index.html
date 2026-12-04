@@ -28,7 +28,7 @@ h2{text-align:center;font-size:28px;color:var(--gold2);margin-bottom:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
 .item{background:var(--card);border:1px solid #3a3222;border-radius:16px;overflow:hidden;transition:.2s}
 .item:hover{transform:translateY(-4px);border-color:var(--gold)}
-.pic img{width:100%;height:100%;object-fit:cover;display:block}.pic{height:190px;overflow:hidden;background:#2a2418;display:flex;align-items:center;justify-content:center;font-size:68px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}.pic{height:190px;overflow:hidden;background:#2a2418;display:flex;align-items:center;justify-content:center;font-size:68px}
 .pic.g0{background:linear-gradient(135deg,#6b5320,#e8cf8a 50%,#8a6b28)}
 .pic.s{background:linear-gradient(135deg,#59626c,#e3e8ed 50%,#7d8791)}
 .info{padding:14px}
@@ -52,6 +52,10 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 .status b{color:var(--gold2);font-weight:600}
 .empty{grid-column:1/-1;text-align:center;color:#a9a08a;padding:34px 10px}
 @media(max-width:600px){nav{display:none}}
+.lb{position:fixed;inset:0;background:#000000f2;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lbx{position:absolute;top:14px;inset-inline-start:14px;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:20px;line-height:1;cursor:pointer}
 </style>
 </head>
 <body>
@@ -94,6 +98,7 @@ footer{text-align:center;padding:24px;color:#8f8672;font-size:13px;border-top:1p
 
 <footer>© أبو شنب - هشام جمال أبو شنب. المنتجات والأسعار مبدئية.</footer>
 
+<div class="lb" id="lb"><button class="lbx" id="lbx" aria-label="إغلاق">✕</button><img id="lbimg" alt=""></div>
 <script>
 var API = "https://abou-shanab-api.onrender.com";
 var CACHE_KEY = "abouShanab.store.v1";
@@ -163,10 +168,33 @@ function draw(){
     var priceTxt = hasPrice(d.price) ? d.price + " جنيه" : "اسأل عن السعر";
     e.innerHTML = '<div class="pic">'+img+'</div><div class="info"><h3>'+d.name+'</h3><div>'+d.desc+'</div><div class="pr">'+priceTxt+'</div><button class="btn">اطلب على واتساب</button></div>';
     e.querySelector("button").onclick = function(){ window.open("https://wa.me/201111631739?text="+encodeURIComponent("السلام عليكم، عايز أسأل عن: "+d.name+" ("+priceTxt+")"),"_blank") };
+    var pi = e.querySelector(".pic img");
+    if(pi) pi.onclick = function(){ openLb(d.img); };
     g.appendChild(e);
   });
   drawStatus();
 }
+
+function openLb(src){
+  var lb = document.getElementById("lb");
+  var im = document.getElementById("lbimg");
+  if(!lb || !im || !src) return;
+  im.src = src;
+  lb.classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+
+function closeLb(){
+  var lb = document.getElementById("lb");
+  if(lb) lb.classList.remove("on");
+  var im = document.getElementById("lbimg");
+  if(im) im.removeAttribute("src");
+  document.body.style.overflow = "";
+}
+
+var lbEl = document.getElementById("lb");
+if(lbEl){ lbEl.addEventListener("click", function(ev){ if(ev.target === lbEl || ev.target.id === "lbx") closeLb(); }); }
+document.addEventListener("keydown", function(ev){ if(ev.key === "Escape") closeLb(); });
 
 function applyStore(b){
   state.products = b.products.map(toItem);
